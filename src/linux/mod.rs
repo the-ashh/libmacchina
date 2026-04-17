@@ -324,17 +324,18 @@ impl GeneralReadout for LinuxGeneralReadout {
     }
 
     fn resolution(&self) -> Result<String, ReadoutError> {
-        let drm = Path::new("/sys/class/drm");
+        let drm = Path::new("/sys/class/graphics");
 
         if let Some(entries) = get_entries(drm) {
             let mut resolutions: Vec<String> = Vec::new();
             entries.into_iter().for_each(|entry| {
-                // Append "modes" to /sys/class/drm/<card>/
-                let modes = entry.join("modes");
+                // Append "virtual_size" to /sys/class/graphics/<card>/
+                let modes = entry.join("virtual_size");
                 if let Ok(file) = File::open(modes) {
                     // Push the resolution to the resolutions vector.
                     if let Some(Ok(res)) = BufReader::new(file).lines().next() {
-                        resolutions.push(res);
+                        let format_res = str::replace(&res, ",", "x");
+                        resolutions.push(format_res);
                     }
                 }
             });
@@ -343,7 +344,7 @@ impl GeneralReadout for LinuxGeneralReadout {
         }
 
         Err(ReadoutError::Other(
-            "Could not obtain screen resolution from /sys/class/drm".to_string(),
+            "Could not obtain screen resolution from /sys/class/graphics".to_string(),
         ))
     }
 
